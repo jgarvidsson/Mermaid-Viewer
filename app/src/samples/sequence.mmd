@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    participant X3 as X3 (ERP)
+    participant Cal as Calendar (Skedulit)
+    participant DB as DB -TS- (Central)
+    participant CF as Cloud Function
+    participant Nav as NavTS (App Técnico + DB Local)
+
+    %% Contexto previo
+    Note over X3,Cal: Flujo inicial de datos
+    X3->>DB: Envía datos base del servicio
+    Cal->>DB: Indica fecha/hora programada
+
+    %% Paso 1
+    rect rgb(255, 240, 240)
+        Note over DB,Nav: Paso 1 · Arranque
+        Nav<<->>DB: Sync inicial (descarga y actualiza estado local)
+    end
+
+    %% Paso 2
+    rect rgb(235, 245, 255)
+        Note over Cal,Nav: Paso 2 · Asignación
+        Nav->>DB: Técnico adquiere el servicio (Add)
+        DB->>Cal: Notifica qué técnico ha adquirido el servicio
+        DB-->>Nav: Confirmación y sincronización
+    end
+
+    %% Paso 3
+    rect rgb(245, 245, 245)
+        Note over DB,Nav: Paso 3 · Durante el servicio (cada t = 30 min)
+        loop Cada 30 minutos
+            Nav->>DB: Sync Report (envía avances del informe local)
+        end
+    end
+
+    %% Paso 4
+    rect rgb(240, 255, 240)
+        Note over X3,Nav: Paso 4 · Cierre
+        Nav->>DB: Close (envía informe final y marca como cerrado)
+        DB->>CF: Dispara evento de servicio cerrado
+        CF->>X3: Envía informe completo + archivos adjuntos
+    end

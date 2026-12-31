@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph Entrada["Captura de datos"]
+        A[Orden de trabajo recibida] --> B{¿Técnico asignado?}
+        B -- No --> C[Cola de asignación]
+        C --> B
+    end
+
+    subgraph Ejecución["Ejecución en campo"]
+        B -- Sí --> D[NavTS descarga el servicio]
+        D --> E[Sincronización inicial con DB central]
+        E --> F[Trabajo en local]
+        F --> G{¿Informe enviado?}
+        G -- No --> H[Sync Report cada 30 min]
+        H --> F
+    end
+
+    subgraph Cierre["Cierre y facturación"]
+        G -- Sí --> I[Close: informe final]
+        I --> J[(DB Central)]
+        J --> K[Cloud Function]
+        K --> L["X3 (ERP)"]
+        L --> M[Facturación]
+    end

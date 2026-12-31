@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------
+#  Mermaid Viewer
+# ---------------------------------------------------------------
+
+# Dependencias y build
+node_modules/
+app/dist/
+*.local
+
+# Entornos y sistema
+.env
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+
+# ---------------------------------------------------------------
+#  Regla de documentación:
+#  en la raíz del repo solo se admite README.md.
+#  Cualquier otro .md (notas, guías, bitácoras) va dentro de docs/.
+# ---------------------------------------------------------------
+/*.md
+!/README.md

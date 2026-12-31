@@ -1,0 +1,19 @@
+stateDiagram-v2
+    [*] --> Recibida
+
+    Recibida --> Asignada : técnico acepta
+    Recibida --> Cancelada : sin asignar en 24h
+
+    Asignada --> EnCurso : sync inicial OK
+    EnCurso --> EnCurso : reporte cada 30 min
+    EnCurso --> Pausada : sin cobertura
+    Pausada --> EnCurso : recuperar conexión
+
+    EnCurso --> Cerrada : informe final enviado
+    Cerrada --> [*]
+
+    state "Bloqueo de red" as Bloqueo {
+        [*] --> Reintento
+        Reintento --> Reintento : backoff
+        Reintento --> [*] : OK
+    }

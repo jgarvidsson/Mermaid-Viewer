@@ -1,0 +1,34 @@
+classDiagram
+    direction TB
+
+    class Servicio {
+        +String id
+        +DateTime fechaInicio
+        +Estado estado
+        +asignarTecnico(tecnico)
+        +cerrar(informe)
+    }
+
+    class Tecnico {
+        +String id
+        +String nombre
+        +Disponibilidad disponibilidad
+        +aceptar(servicio)
+        +enviarInforme(informe)
+    }
+
+    class Informe {
+        +String id
+        +String[] adjuntos
+        +DateTime enviadoEn
+        +validar()
+    }
+
+    class ERP {
+        +String id
+        +recibirInforme(informe)
+    }
+
+    Servicio "1" --> "1..*" Tecnico : asignado a
+    Servicio "1" --> "1" Informe : genera
+    Informe "1..*" --> "1" ERP : se sincroniza con
