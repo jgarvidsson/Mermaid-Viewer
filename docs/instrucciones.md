@@ -44,9 +44,9 @@ F:\04_PROYECTOS\visor\
 ├── docs/
 │   ├── *.mmd                    # diagramas de ejemplo (fuente original)
 │   ├── pendientes.md            # backlog
-│   ├── diario.md                # bitácora de desarrollo
 │   ├── instrucciones.md         # este archivo
-│   └── agents.md                # contexto para agentes de IA
+│   ├── diario.md                # bitácora (solo local, no se sube)
+│   └── agents.md                # reglas para agentes (solo local)
 └── app/                         # proyecto Vite + React + TS
     ├── index.html
     └── src/
@@ -151,5 +151,5 @@ npm run build      # genera app/dist
 ```
 
 El `dist` es estático: se puede servir con cualquier servidor (nginx,
-`vite preview`, CDN…). Para la integración en la Academy ver
-`agents.md` → "Integración".
+`vite preview`, CDN…). Para la integración en la Academy ver `agents.md`
+(archivo local, no se sube al repo) → sección "Integración".

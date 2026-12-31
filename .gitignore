@@ -24,3 +24,7 @@ desktop.ini
 # ---------------------------------------------------------------
 /*.md
 !/README.md
+
+# Notas de trabajo: solo locales, no se suben
+/docs/agents.md
+/docs/diario.md

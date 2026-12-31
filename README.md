@@ -168,8 +168,8 @@ visor/
 │   ├── *.mmd             # diagramas de ejemplo
 │   ├── instrucciones.md  # uso detallado
 │   ├── pendientes.md     # backlog
-│   ├── diario.md         # bitácora de desarrollo
-│   └── agents.md         # contexto para agentes de IA
+│   ├── diario.md         # bitácora (local, no se sube)
+│   └── agents.md         # reglas para agentes (local, no se sube)
 └── app/                  # proyecto Vite + React + TS
     └── src/
         ├── App.tsx       # estado global, modos, layout
@@ -217,8 +217,9 @@ la raíz se ignora). Todo lo demás está dentro de `docs/`:
 | [`docs/instrucciones.md`](docs/instrucciones.md) | **Uso detallado**: los dos modos, flujo del editor visual, estructura de carpetas, cómo añadir diagramas y convenciones del código |
 | [`docs/*.mmd`](docs) | **Ejemplos** en crudo (`flowchart`, `sequenceDiagram`...) listos para arrastrarlos al visor o abrirlos con *Subir .mmd / .txt* |
 | [`docs/pendientes.md`](docs/pendientes.md) | Backlog priorizado |
-| [`docs/diario.md`](docs/diario.md) | Bitácora: qué se hizo, por qué y qué falló |
-| [`docs/agents.md`](docs/agents.md) | Reglas duras para trabajar sobre el código sin romperlo |
+
+> Hay dos notas de trabajo (`diario.md` y `agents.md`) que se quedan
+> **solo en local** y no se suben al repo.
 
 **Para colaboradores:** si necesitas añadir documentación, créala dentro de
 `docs/` con un nombre descriptivo (`mi-guia.md`). El README se reserva para

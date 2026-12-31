@@ -1,6 +1,7 @@
 # Pendientes · Mermaid Viewer
 
-> Backlog del visor. Lo que está hecho se mueve a [diario.md](diario.md).
+> Backlog del visor. Lo que está hecho se registra en `diario.md`
+> (archivo local, no se sube al repo).
 > Orden aproximado de prioridad: 🔴 alto · 🟡 medio · 🟢 bajo.
 
 ---
