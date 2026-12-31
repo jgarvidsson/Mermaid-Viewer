@@ -5,6 +5,29 @@ pendiente. Nueva entrada arriba.
 
 ---
 
+## 2026-12-31 · Día 2 · Publicación v1.0.0 en GitHub
+
+**Repositorio:** <https://github.com/jgarvidsson/Mermaid-Viewer>
+
+- **README raíz** con funcionalidades, versión `1.0.0`, uso local
+  (`arrancar.bat` / `run.bat`) y **cuatro vías de integración en una web**:
+  estático + nginx, `<iframe>`, subdominio y componente React (pendiente).
+- **Regla de documentación:** en la raíz solo `README.md`. Reforzado en
+  `.gitignore` con `/*.md` + `!/README.md`; el resto vive en `docs/`
+  (`instrucciones.md` = uso detallado, `*.mmd` = ejemplos arrastrables).
+- **Subida restringida en el visor:** de los `.md` solo se admite
+  `readme.md`, y de él se extraen los bloques ` ```mermaid `. Cualquier
+  otro `.md` se ignora y el toast lo cuenta.
+- **Limpieza previa al commit:** iconos fuera de los comentarios
+  (`→ × …`), comentarios acortados, marca **J.G.Arvidsson · Labs** en
+  sidebar/título, y assets sobrantes de Vite (`hero.png`, `react.svg`,
+  `vite.svg`, `icons.svg`) eliminados.
+- **Git:** `git init` → `safe.directory` (F: no registra propiedad) →
+  commit `v1.0.0` → merge con el remoto (`LICENSE` MIT conservado, README
+  resuelto a favor del nuestro) → **push a `main`**.
+
+---
+
 ## 2026-12-31 · Día 2 · Renombrar, guardar y limpieza previa al commit
 
 ### Renombrar y guardar (preguntas del usuario)
