@@ -8,10 +8,10 @@ import { VisualEditor } from './editor/VisualEditor'
 import { Palette } from './editor/Palette'
 import { Inspector } from './editor/Inspector'
 import { generate } from './editor/generate'
+import { isStateDiagram, parseStateDiagram } from './editor/parse'
 import {
   emptyDoc,
   removeSelection,
-  seedDoc,
   type Selection,
   type Tool,
   type VisualDoc,
@@ -21,6 +21,29 @@ import type { Diagram, MermaidTheme, RenderError } from './types'
 const DOC_KEY = 'mermaid-viewer:visual-doc'
 const DIAGRAMS_KEY = 'mermaid-viewer:diagrams'
 const ACTIVE_KEY = 'mermaid-viewer:active'
+const ACCENT_KEY = 'mermaid-viewer:accent'
+
+/** Colores de acento predefinidos (legibles en tema claro y oscuro). */
+const ACCENTS = [
+  '#5b8cff',
+  '#0ea5e9',
+  '#14b8a6',
+  '#22c55e',
+  '#84cc16',
+  '#f59e0b',
+  '#ef4444',
+  '#ec4899',
+  '#a855f7',
+  '#64748b',
+]
+
+const loadAccent = (): string | null => {
+  try {
+    return localStorage.getItem(ACCENT_KEY)
+  } catch {
+    return null
+  }
+}
 
 /** Lienzo compartido para diagramas sin dibujo (nunca se muta). */
 const EMPTY_DOC: VisualDoc = { states: [], transitions: [], background: null }
@@ -50,7 +73,9 @@ const loadDocs = (): DocMap => {
   } catch {
     /* almacenamiento no disponible o datos corruptos */
   }
-  return { [SAMPLES[0].id]: seedDoc() }
+  // Sin semilla: cada lienzo empieza vacío y el importador lo rellena
+  // desde el código (o muestra el aviso si el tipo no es editable)
+  return {}
 }
 
 const isDiagram = (value: unknown): value is Diagram => {
@@ -97,11 +122,34 @@ export default function App() {
   const [code, setCode] = useState(INITIAL.code)
   const [query, setQuery] = useState('')
   const [theme, setTheme] = useState<MermaidTheme>('dark')
+  const [accent, setAccent] = useState<string | null>(loadAccent)
+  const [paletteOpen, setPaletteOpen] = useState(false)
 
   // El tema se publica en <html>: body y los herederos no leen variables de .app
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
+
+  // El acento elegido sustituye al de la tema (inline: gana a cualquier regla)
+  useEffect(() => {
+    const root = document.documentElement
+    if (accent) {
+      root.style.setProperty('--accent', accent)
+      root.style.setProperty(
+        '--accent-soft',
+        `color-mix(in srgb, ${accent} 14%, transparent)`,
+      )
+    } else {
+      root.style.removeProperty('--accent')
+      root.style.removeProperty('--accent-soft')
+    }
+    try {
+      if (accent) localStorage.setItem(ACCENT_KEY, accent)
+      else localStorage.removeItem(ACCENT_KEY)
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, [accent])
 
   const [svg, setSvg] = useState<string | null>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -140,6 +188,25 @@ export default function App() {
 
   // El documento visual genera el código; en modo código se usa el editor.
   const generated = useMemo(() => generate(doc), [doc])
+
+  // Aviso si el lienzo no puede representar el diagrama activo
+  const visualNotice = useMemo(() => {
+    if (mode !== 'visual' || doc.states.length > 0) return null
+    const source = code.trim()
+    if (!source) return null
+    if (isStateDiagram(source)) {
+      return parseStateDiagram(source)
+        ? null
+        : {
+            title: 'No se pudo importar',
+            text: 'Este stateDiagram usa sintaxis que el lienzo aún no reconoce; edítalo en modo Código.',
+          }
+    }
+    return {
+      title: `Este diagrama es un ${detectType(source)}`,
+      text: 'El lienzo visual dibuja stateDiagram-v2. Edítalo en modo Código o pulsa «Nuevo» para dibujar desde cero.',
+    }
+  }, [mode, doc.states.length, code])
   const source = (mode === 'visual' ? generated : code).trim()
 
   useEffect(() => {
@@ -199,6 +266,20 @@ export default function App() {
     }
   }, [source, theme])
 
+  /**
+   * Si el lienzo del diagrama está vacío, lo rellena desde su código.
+   * Nunca pisa un dibujo ya existente.
+   */
+  const importToCanvas = (id: string, source: string) => {
+    if (!source.trim()) return
+    const current = docs[id]
+    if (current && current.states.length > 0) return
+    const parsed = parseStateDiagram(source)
+    if (!parsed) return
+    setDocs((prev) => ({ ...prev, [id]: parsed }))
+    showToast('Diagrama importado al lienzo')
+  }
+
   const selectDiagram = (id: string) => {
     const target = diagrams.find((d) => d.id === id)
     if (!target) return
@@ -207,6 +288,7 @@ export default function App() {
     // La selección apunta al lienzo anterior: se limpia
     setSelection(null)
     setTool('select')
+    importToCanvas(id, target.source)
   }
 
   const changeCode = (next: string) => {
@@ -440,6 +522,7 @@ export default function App() {
     setSelection(null)
     setTool('select')
     if (next === 'visual') {
+      importToCanvas(activeId, code)
       showToast('Modo visual: dibuja y el código se genera solo')
     }
   }
@@ -489,6 +572,69 @@ export default function App() {
             {active && <span className="chip">{active.type}</span>}
           </div>
           <div className="topbar__actions">
+            <div className="palette">
+              <button
+                type="button"
+                className={`btn${paletteOpen ? ' is-active' : ''}`}
+                onClick={() => setPaletteOpen((v) => !v)}
+                title="Elegir el color de acento"
+                aria-expanded={paletteOpen}
+              >
+                <span
+                  className="palette__dot"
+                  style={{ background: accent ?? 'var(--accent)' }}
+                />
+                Color
+              </button>
+              {paletteOpen && (
+                <>
+                  <div
+                    className="palette__backdrop"
+                    onClick={() => setPaletteOpen(false)}
+                  />
+                  <div className="palette__panel" role="dialog">
+                    <p className="palette__title">Color de acento</p>
+                    <div className="palette__grid">
+                      {ACCENTS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          className={`swatch${accent === color ? ' is-active' : ''}`}
+                          style={{ background: color }}
+                          title={color}
+                          aria-label={`Acento ${color}`}
+                          onClick={() => {
+                            setAccent(color)
+                            setPaletteOpen(false)
+                          }}
+                        />
+                      ))}
+                      <label
+                        className={`swatch swatch--custom${accent && !ACCENTS.includes(accent) ? ' is-active' : ''}`}
+                        title="Color personalizado"
+                      >
+                        <input
+                          type="color"
+                          value={accent ?? '#5b8cff'}
+                          onChange={(e) => setAccent(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn--block"
+                      onClick={() => {
+                        setAccent(null)
+                        setPaletteOpen(false)
+                      }}
+                    >
+                      Volver al color del tema
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
             <button
               type="button"
               className="btn"
@@ -604,6 +750,7 @@ export default function App() {
               setTool={setTool}
               selection={selection}
               setSelection={setSelection}
+              notice={visualNotice}
             />
 
             {showPreview && (

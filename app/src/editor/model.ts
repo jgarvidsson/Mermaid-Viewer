@@ -118,44 +118,6 @@ export function removeSelection(
   return { ...doc, background: null }
 }
 
-/** Documento de bienvenida: el ciclo de vida de un servicio. */
-export function seedDoc(): VisualDoc {
-  return {
-    states: [
-      { id: 'g1', label: '', x: 96, y: 252, kind: 'start' },
-      { id: 'S1', label: 'Recibida', x: 168, y: 240, kind: 'state' },
-      { id: 'S2', label: 'Asignada', x: 408, y: 240, kind: 'state' },
-      { id: 'S3', label: 'Cerrada', x: 408, y: 384, kind: 'state' },
-      { id: 'g2', label: '', x: 624, y: 396, kind: 'end' },
-    ],
-    transitions: [
-      {
-        id: uid(),
-        from: 'g1',
-        to: 'S1',
-        label: '',
-        dotted: false,
-      },
-      {
-        id: uid(),
-        from: 'S1',
-        to: 'S2',
-        label: 'técnico acepta',
-        dotted: false,
-      },
-      {
-        id: uid(),
-        from: 'S2',
-        to: 'S3',
-        label: 'informe enviado',
-        dotted: false,
-      },
-      { id: uid(), from: 'S3', to: 'g2', label: '', dotted: false },
-    ],
-    background: null,
-  }
-}
-
 /** Normaliza un identificador para que sea válido en Mermaid. */
 export function sanitizeId(
   raw: string,

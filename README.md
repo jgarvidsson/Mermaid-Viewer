@@ -1,7 +1,9 @@
 # Mermaid Viewer
 
-**v1.0.0** — Visor y editor de diagramas [Mermaid](https://mermaid.js.org/) con
-modo visual para dibujar `stateDiagram-v2` y generar el código automáticamente.
+**v1.0.0** — Visor y editor de diagramas [Mermaid](https://mermaid.js.org/)
+con **modo visual** para dibujar sobre una cuadrícula y generar el código
+automáticamente. Funciona con cualquier tipo de diagrama Mermaid que
+admita la librería.
 
 **Repositorio:** <https://github.com/jgarvidsson/Mermaid-Viewer>
 
@@ -29,6 +31,11 @@ se ejecuta en el navegador y se guarda en `localStorage`.
 
 ### Editor visual (modo Visual)
 
+> El lienzo de dibujo trabaja hoy con **`stateDiagram-v2`** (es el primer
+> tipo soportado, no el alcance del proyecto). Los demás tipos —`flowchart`,
+> `sequenceDiagram`, `classDiagram`…— se visualizan y editan en **modo
+> Código**; el visor los reconoce y avisa al intentar abrirlos en el lienzo.
+
 - **Cuadrícula** con encaje automático (estados a 24 px, puertas `[*]` a 12 px).
 - Herramientas: **Seleccionar, Estado, Inicio, Fin, Transición, Nota**
   (atajos `V S I O L N`, `Esc` cancela, `Supr` elimina).
@@ -39,6 +46,8 @@ se ejecuta en el navegador y se guarda en `localStorage`.
 - **Código generado** en vivo con `Copiar` y `Aplicar` (lo escribe en el
   diagrama activo).
 - **Vista previa** con el render real de Mermaid (conmutable).
+- **Importación automática**: al abrir un `stateDiagram-v2` en el lienzo
+  (o al entrar en Visual) se dibuja solo, con disposición por capas.
 - **Un lienzo por diagrama** y **lista persistente**: lo que dibujas sobrevive
   a un recargado.
 
@@ -47,6 +56,8 @@ se ejecuta en el navegador y se guarda en `localStorage`.
 - **`+ Nuevo`**: crea un diagrama vacío (arranca en blanco, listo para empezar).
 - **Renombrar**: lápiz en la lista o doble clic sobre el nombre.
 - **Guardar `.mmd`**: descarga el diagrama activo (`Ctrl + S`).
+- **Color de acento**: 10 colores predefinidos + selector personalizado para
+  la interfaz; se guarda en el navegador.
 - **Eliminar** diagramas subidos o creados.
 
 ## Ejemplo
@@ -189,6 +200,7 @@ Todo vive en `localStorage` (sin servidor):
 | --- | --- |
 | `mermaid-viewer:diagrams` | Lista de diagramas y cuál está activo |
 | `mermaid-viewer:visual-doc` | Lienzos del modo visual, por diagrama |
+| `mermaid-viewer:accent` | Color de acento elegido (opcional) |
 
 Para empezar de cero, borra estas claves desde las herramientas del
 navegador.

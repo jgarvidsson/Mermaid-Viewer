@@ -26,6 +26,8 @@ interface Props {
   setTool: (tool: Tool) => void
   selection: Selection
   setSelection: (selection: Selection) => void
+  /** Aviso cuando el lienzo no puede representar el diagrama activo. */
+  notice?: { title: string; text: string } | null
 }
 
 type DragState =
@@ -70,6 +72,7 @@ export function VisualEditor({
   setTool,
   selection,
   setSelection,
+  notice = null,
 }: Props) {
   const innerRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -473,11 +476,20 @@ export function VisualEditor({
 
       {doc.states.length === 0 && (
         <div className="vcanvas__empty">
-          <strong>Lienzo en blanco</strong>
-          <p>
-            Pulsa <kbd>S</kbd> y haz clic para colocar el primer estado, o
-            sube una imagen de fondo y calca encima.
-          </p>
+          {notice ? (
+            <>
+              <strong>{notice.title}</strong>
+              <p>{notice.text}</p>
+            </>
+          ) : (
+            <>
+              <strong>Lienzo en blanco</strong>
+              <p>
+                Pulsa <kbd>S</kbd> y haz clic para colocar el primer estado,
+                o sube una imagen de fondo y calca encima.
+              </p>
+            </>
+          )}
         </div>
       )}
     </div>
