@@ -280,9 +280,28 @@ export default function App() {
     showToast('Diagrama importado al lienzo')
   }
 
+  /**
+   * ¿Se puede escribir el lienzo sobre el código de este diagrama?
+   * Solo si está vacío o ya es un stateDiagram: nunca se pisa un
+   * flowchart/sequenceDiagram sin pedirlo explícitamente.
+   */
+  const canOverwrite = (source: string) =>
+    !source.trim() || isStateDiagram(source)
+
   const selectDiagram = (id: string) => {
     const target = diagrams.find((d) => d.id === id)
     if (!target) return
+    // En modo visual, el dibujo actual se guarda en su diagrama antes de
+    // cambiar de uno (si no, el código quedaría desactualizado)
+    if (
+      id !== activeId &&
+      mode === 'visual' &&
+      doc.states.length > 0 &&
+      generated.trim() !== code.trim() &&
+      canOverwrite(code)
+    ) {
+      changeCode(generated)
+    }
     setActiveId(id)
     setCode(target.source)
     // La selección apunta al lienzo anterior: se limpia
@@ -524,6 +543,16 @@ export default function App() {
     if (next === 'visual') {
       importToCanvas(activeId, code)
       showToast('Modo visual: dibuja y el código se genera solo')
+    } else if (doc.states.length > 0 && generated.trim() !== code.trim()) {
+      if (canOverwrite(code)) {
+        // Al salir del lienzo, su código pasa al editor
+        changeCode(generated)
+        showToast('Código actualizado desde el lienzo')
+      } else {
+        showToast(
+          'Este diagrama no es un stateDiagram: pulsa «Aplicar» en modo Visual para sustituirlo',
+        )
+      }
     }
   }
 

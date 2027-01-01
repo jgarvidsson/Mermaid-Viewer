@@ -242,7 +242,7 @@ button {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  opacity: 0;
+  opacity: 0.65;
 }
 
 .item__edit {
@@ -256,12 +256,11 @@ button {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  opacity: 0;
+  opacity: 0.65;
 }
 
 .item:hover .item__delete,
-.item:hover .item__edit,
-.item.is-editing .item__edit {
+.item:hover .item__edit {
   opacity: 1;
 }
 

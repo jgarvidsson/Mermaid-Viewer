@@ -43,8 +43,10 @@ se ejecuta en el navegador y se guarda en `localStorage`.
   punteado e inversión de dirección.
 - **Notas** ancladas a un estado (izquierda / derecha / encima).
 - **Imagen de fondo** para calcar un boceto: opacidad, tamaño, bloqueo.
-- **Código generado** en vivo con `Copiar` y `Aplicar` (lo escribe en el
-  diagrama activo).
+- **Código generado** en vivo con `Copiar` y `Aplicar`. Al salir del modo
+  Visual el código **se escribe solo** en el diagrama activo (si es un
+  `stateDiagram` o está vacío; para sustituir otro tipo hay que pulsar
+  `Aplicar` a mano, así no se pisa un `flowchart` sin avisar).
 - **Vista previa** con el render real de Mermaid (conmutable).
 - **Importación automática**: al abrir un `stateDiagram-v2` en el lienzo
   (o al entrar en Visual) se dibuja solo, con disposición por capas.

@@ -174,7 +174,7 @@ export function Sidebar({
               <button
                 type="button"
                 className="item__delete"
-                title="Eliminar"
+                title="Eliminar diagrama"
                 onClick={() => onDelete(d.id)}
               >
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none">

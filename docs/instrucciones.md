@@ -86,9 +86,10 @@ Notas importantes del modo visual:
   diagrama en la sidebar verás el dibujo de ese diagrama, no el anterior.
 - **La lista se guarda**: subidos, creados y el diagrama activo sobreviven
   a un recargado (`mermaid-viewer:diagrams` / `mermaid-viewer:active`).
-- El **código generado** aparece siempre en el panel izquierdo. El botón
-  **`Aplicar`** lo escribe en el diagrama activo (así no se pisa a ciegas lo
-  que tuvieras en el modo código).
+- El **código generado** aparece siempre en el panel izquierdo. **Al salir
+  del modo Visual se escribe solo** en el diagrama activo, salvo que sea de
+  otro tipo (`flowchart`, `sequenceDiagram`…): en ese caso avisa y hay que
+  pulsar **`Aplicar`** a mano para sustituirlo.
 - La **vista previa** a la derecha es conmutable desde la barra superior y
   está oculta por debajo de 1440 px de ancho.
 - El lienzo se guarda solo en `localStorage`
