@@ -4,6 +4,10 @@ import {
   STATE_W,
   snapTo,
   uid,
+  type DiagramKind,
+  type FlowArrow,
+  type FlowDirection,
+  type NodeShape,
   type Note,
   type VisualDoc,
   type VState,
@@ -16,36 +20,118 @@ const COL_GAP = 72
 const START_X = 600
 const TOP_Y = 120
 
-interface Parsed {
+const clean = (line: string) => line.replace(/%%.*$/, '').trim()
+
+const firstLine = (code: string) => {
+  const line = code
+    .split('\n')
+    .map(clean)
+    .find((value) => value && !value.startsWith('---'))
+  return line ?? ''
+}
+
+const keywordOf = (code: string) => firstLine(code).split(/\s+/)[0].toLowerCase()
+
+/** ¿El código es un stateDiagram? (v1 o sin versión) */
+export function isStateDiagram(code: string): boolean {
+  const keyword = keywordOf(code)
+  return keyword === 'statediagram' || keyword === 'statediagram-v2'
+}
+
+/** ¿El código es un flowchart? (`flowchart` o el alias `graph`) */
+export function isFlowchart(code: string): boolean {
+  const keyword = keywordOf(code)
+  return keyword === 'flowchart' || keyword === 'graph'
+}
+
+/** Tipo que el lienzo sabe importar hoy, o null si aún no se soporta. */
+export function supportedKind(code: string): DiagramKind | null {
+  if (isStateDiagram(code)) return 'state'
+  if (isFlowchart(code)) return 'flow'
+  return null
+}
+
+/** Importa un código al lienzo según su tipo. */
+export function parseDiagram(code: string): VisualDoc | null {
+  if (isFlowchart(code)) return parseFlowchart(code)
+  if (isStateDiagram(code)) return parseStateDiagram(code)
+  return null
+}
+
+/* --------------------------- Disposición ---------------------------- */
+
+interface Layer {
+  ids: string[]
+  edges: Array<{ from: string; to: string }>
+}
+
+/** Coloca los nodos en capas (Kahn) y devuelve sus coordenadas. */
+function placeByLayers({ ids, edges }: Layer): Map<string, { x: number; y: number }> {
+  const level = new Map<string, number>(ids.map((id) => [id, 0]))
+  const outgoing = new Map<string, string[]>(ids.map((id) => [id, []]))
+  const indegree = new Map<string, number>(ids.map((id) => [id, 0]))
+
+  for (const edge of edges) {
+    if (!outgoing.has(edge.from) || !indegree.has(edge.to)) continue
+    outgoing.get(edge.from)!.push(edge.to)
+    indegree.set(edge.to, (indegree.get(edge.to) ?? 0) + 1)
+  }
+
+  const queue = ids.filter((id) => (indegree.get(id) ?? 0) === 0)
+  const seen = new Set<string>()
+  while (queue.length) {
+    const id = queue.shift()!
+    if (seen.has(id)) continue
+    seen.add(id)
+    const next = (level.get(id) ?? 0) + 1
+    for (const target of outgoing.get(id) ?? []) {
+      if ((level.get(target) ?? 0) < next) level.set(target, next)
+      indegree.set(target, (indegree.get(target) ?? 0) - 1)
+      if ((indegree.get(target) ?? 0) <= 0) queue.push(target)
+    }
+  }
+
+  const rows = new Map<number, string[]>()
+  for (const id of ids) {
+    const layer = level.get(id) ?? 0
+    if (!rows.has(layer)) rows.set(layer, [])
+    rows.get(layer)!.push(id)
+  }
+
+  const positions = new Map<string, { x: number; y: number }>()
+  const ordered = [...rows.keys()].sort((a, b) => a - b)
+  ordered.forEach((layer, rowIndex) => {
+    const row = rows.get(layer)!
+    const width = row.length * STATE_W + (row.length - 1) * COL_GAP
+    let x = snapTo(START_X - width / 2, GRID)
+    const y = TOP_Y + rowIndex * (STATE_H + ROW_GAP)
+    for (const id of row) {
+      positions.set(id, { x, y })
+      x += STATE_W + COL_GAP
+    }
+  })
+
+  const minX = Math.min(...[...positions.values()].map((p) => p.x))
+  const shift = minX < 96 ? 96 - minX : 0
+  if (shift) {
+    for (const [id, p] of positions) positions.set(id, { ...p, x: p.x + shift })
+  }
+  return positions
+}
+
+/* ---------------------------- State ---------------------------------- */
+
+interface ParsedState {
   labels: Map<string, string>
   notes: Map<string, Note>
-  transitions: Array<{
-    from: string
-    to: string
-    label: string
-    dotted: boolean
-  }>
+  transitions: Array<{ from: string; to: string; label: string; dotted: boolean }>
   hasStart: boolean
   hasEnd: boolean
 }
 
-const clean = (line: string) => line.replace(/%%.*$/, '').trim()
-
-/** ¿El código es un stateDiagram? (v1 o sin versión) */
-export function isStateDiagram(code: string): boolean {
-  const first = code
-    .split('\n')
-    .map(clean)
-    .find((line) => line && !line.startsWith('---'))
-  if (!first) return false
-  const keyword = first.split(/\s+/)[0].toLowerCase()
-  return keyword === 'statediagram' || keyword === 'statediagram-v2'
-}
-
 const ARROW = /(\.\.>|-->|<<->>|<<-->>|--x|--o|--)/
 
-function parseLine(line: string, parsed: Parsed): boolean {
-  // state "Etiqueta" as ID   |   state ID   |   state ID {
+function parseStateLine(line: string, parsed: ParsedState): boolean {
   const decl = line.match(/^state\s+"([^"]*)"\s+as\s+([\w$]+)$/i)
   if (decl) {
     parsed.labels.set(decl[2], decl[1])
@@ -57,7 +143,6 @@ function parseLine(line: string, parsed: Parsed): boolean {
     return true
   }
 
-  // Note left|right|over of ID: texto
   const note = line.match(
     /^note\s+(left|right|over)\s+of\s+(\[\*\]|[\w$]+)\s*:\s*(.*)$/i,
   )
@@ -71,7 +156,6 @@ function parseLine(line: string, parsed: Parsed): boolean {
     return true
   }
 
-  // ID : descripción  (estado con texto)
   const desc = line.match(/^([\w$]+)\s+:\s+(.+)$/)
   if (desc && !ARROW.test(line)) {
     if (!parsed.notes.has(desc[1])) {
@@ -80,7 +164,6 @@ function parseLine(line: string, parsed: Parsed): boolean {
     return true
   }
 
-  // A --> B: etiqueta   |   A ..> B   |   A -->|etiqueta| B
   const arrow = line.match(
     /^(\[\*\]|[\w$]+)\s+(\.{2,}|<<->>|<<-->>|-->|--x|--o|--)\s*(?:\|([^|]*)\|)?\s*(\[\*\]|[\w$]+)(?:\s*:\s*(.*))?$/,
   )
@@ -100,15 +183,10 @@ function parseLine(line: string, parsed: Parsed): boolean {
   return false
 }
 
-/**
- * Convierte código `stateDiagram-v2` en un documento visual con disposición
- * automática (capas de arriba abajo). Devuelve `null` si no hay nada que
- * dibujar o el código no es un stateDiagram.
- */
 export function parseStateDiagram(code: string): VisualDoc | null {
   if (!isStateDiagram(code)) return null
 
-  const parsed: Parsed = {
+  const parsed: ParsedState = {
     labels: new Map(),
     notes: new Map(),
     transitions: [],
@@ -121,22 +199,20 @@ export function parseStateDiagram(code: string): VisualDoc | null {
     const line = clean(raw)
     if (!line) continue
     if (depth > 0) {
-      // interior de un estado compuesto: se ignora, el estado ya existe
       if (line.startsWith('}')) depth = Math.max(0, depth - 1)
       else if (line.endsWith('{')) depth++
       continue
     }
     if (line.endsWith('{')) {
       depth = 1
-      parseLine(line.replace(/\s*\{$/, ''), parsed)
+      parseStateLine(line.replace(/\s*\{$/, ''), parsed)
       continue
     }
-    parseLine(line, parsed)
+    parseStateLine(line, parsed)
   }
 
   if (parsed.labels.size === 0 && parsed.transitions.length === 0) return null
 
-  // Nodos: los declarados + los que solo aparecen en transiciones
   const ids: string[] = []
   const push = (id: string) => {
     if (id !== GATE_REF && !ids.includes(id)) ids.push(id)
@@ -148,58 +224,12 @@ export function parseStateDiagram(code: string): VisualDoc | null {
   })
   if (ids.length === 0) return null
 
-  // Capas: relaxación en orden topológico (Kahn); los ciclos quedan en 0
-  const level = new Map<string, number>(ids.map((id) => [id, 0]))
-  const outgoing = new Map<string, string[]>(ids.map((id) => [id, []]))
-  const indegree = new Map<string, number>(ids.map((id) => [id, 0]))
-
-  for (const t of parsed.transitions) {
-    if (t.from === GATE_REF || t.to === GATE_REF) continue
-    outgoing.get(t.from)!.push(t.to)
-    indegree.set(t.to, (indegree.get(t.to) ?? 0) + 1)
-  }
-
-  const queue = ids.filter((id) => (indegree.get(id) ?? 0) === 0)
-  const seen = new Set<string>()
-  while (queue.length) {
-    const id = queue.shift()!
-    if (seen.has(id)) continue
-    seen.add(id)
-    const next = (level.get(id) ?? 0) + 1
-    for (const target of outgoing.get(id) ?? []) {
-      if ((level.get(target) ?? 0) < next) level.set(target, next)
-      indegree.set(target, (indegree.get(target) ?? 0) - 1)
-      if ((indegree.get(target) ?? 0) <= 0) queue.push(target)
-    }
-  }
-
-  // Filas por capa
-  const rows = new Map<number, string[]>()
-  for (const id of ids) {
-    const l = level.get(id) ?? 0
-    if (!rows.has(l)) rows.set(l, [])
-    rows.get(l)!.push(id)
-  }
-
-  const ordered = [...rows.keys()].sort((a, b) => a - b)
-  const positions = new Map<string, { x: number; y: number }>()
-  const rowY = new Map<number, number>()
-
-  ordered.forEach((l, rowIndex) => {
-    const row = rows.get(l)!
-    const width = row.length * STATE_W + (row.length - 1) * COL_GAP
-    let x = snapTo(START_X - width / 2, GRID)
-    const y = TOP_Y + rowIndex * (STATE_H + ROW_GAP)
-    rowY.set(l, y)
-    for (const id of row) {
-      positions.set(id, { x, y })
-      x += STATE_W + COL_GAP
-    }
+  const positions = placeByLayers({
+    ids,
+    edges: parsed.transitions.filter(
+      (t) => t.from !== GATE_REF && t.to !== GATE_REF,
+    ),
   })
-
-  // Desplazamos para que nada quede fuera del área positiva
-  const minX = Math.min(...[...positions.values()].map((p) => p.x))
-  const shift = minX < 96 ? 96 - minX : 0
 
   const states: VState[] = ids.map((id) => {
     const pos = positions.get(id)!
@@ -207,14 +237,13 @@ export function parseStateDiagram(code: string): VisualDoc | null {
     return {
       id,
       label: parsed.labels.get(id) ?? '',
-      x: pos.x + shift,
+      x: pos.x,
       y: pos.y,
       kind: 'state',
       ...(note ? { note } : {}),
     }
   })
 
-  // Puertas [*]: una sola de cada tipo, pegada al estado vecino
   const gateId = (kind: 'start' | 'end') => `${kind}-${uid()}`
   const startTarget = parsed.transitions.find((t) => t.from === GATE_REF)?.to
   const endSource = parsed.transitions.find((t) => t.to === GATE_REF)?.from
@@ -259,4 +288,201 @@ export function parseStateDiagram(code: string): VisualDoc | null {
   }
 
   return { states, transitions, background: null }
+}
+
+/* ---------------------------- Flowchart ------------------------------- */
+
+/** Aperturas de forma, de la más larga a la más corta (para no solapar). */
+const OPENERS: Array<{ open: string; close: string; shape: NodeShape }> = [
+  { open: '((', close: '))', shape: 'circle' },
+  { open: '([', close: '])', shape: 'stadium' },
+  { open: '{{', close: '}}', shape: 'hexagon' },
+  { open: '[(', close: ')]', shape: 'cylinder' },
+  { open: '[/', close: '/]', shape: 'parallelogram' },
+  { open: '[', close: ']', shape: 'rect' },
+  { open: '(', close: ')', shape: 'rounded' },
+  { open: '{', close: '}', shape: 'rhombus' },
+]
+
+const esc = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const unquote = (value: string) => {
+  const text = value.trim()
+  if (
+    (text.startsWith('"') && text.endsWith('"')) ||
+    (text.startsWith("'") && text.endsWith("'"))
+  ) {
+    return text.slice(1, -1)
+  }
+  return text
+}
+
+interface Hit {
+  id: string
+  shape?: NodeShape
+  label: string
+  start: number
+  end: number
+}
+
+/** Encuentra los nodos con forma de una línea (`A[Texto]`, `B{¿Sí?}`...). */
+function findNodes(line: string): Hit[] {
+  const hits: Hit[] = []
+  const spans: Array<[number, number]> = []
+  const overlaps = (start: number, end: number) =>
+    spans.some(([a, b]) => start < b && end > a)
+
+  for (const spec of OPENERS) {
+    const pattern = new RegExp(
+      `([A-Za-z_][\\w]*)\\s*${esc(spec.open)}([^\\n]*?)${esc(spec.close)}`,
+      'g',
+    )
+    let match: RegExpExecArray | null
+    while ((match = pattern.exec(line))) {
+      const start = match.index
+      const end = match.index + match[0].length
+      if (overlaps(start, end)) continue
+      spans.push([start, end])
+      hits.push({
+        id: match[1],
+        shape: spec.shape,
+        label: unquote(match[2]),
+        start,
+        end,
+      })
+    }
+  }
+
+  hits.sort((a, b) => a.start - b.start)
+  return hits
+}
+
+const ARROW_GAP = /^\s*(-->|---|-\.-+>|==>|--o|--x|~~~)\s*(?:\|([^|]*)\|)?\s*$/
+
+const tokenToArrow = (token: string): FlowArrow => {
+  if (token === '---') return 'open'
+  if (token.startsWith('-.-')) return 'dotted'
+  if (token === '==>') return 'thick'
+  if (token === '--o') return 'circle'
+  if (token === '--x') return 'cross'
+  if (token === '~~~') return 'open'
+  return 'arrow'
+}
+
+const FLOW_SKIP = new Set([
+  'subgraph',
+  'end',
+  'style',
+  'classdef',
+  'class',
+  'linkstyle',
+  'click',
+  'acctitle',
+  'accdescr',
+])
+
+export function parseFlowchart(code: string): VisualDoc | null {
+  if (!isFlowchart(code)) return null
+
+  const states = new Map<string, VState>()
+  const transitions: VTransition[] = []
+  let direction: FlowDirection | undefined
+
+  // Dirección de la cabecera: `flowchart LR` / `graph TD`
+  const head = firstLine(code).match(/^(?:flowchart|graph)\s+(TB|TD|LR|RL|BT)/i)
+  if (head) {
+    const value = head[1].toUpperCase()
+    direction = (value === 'TD' ? 'TB' : value) as FlowDirection
+  }
+
+  const addNode = (hit: Hit) => {
+    const existing = states.get(hit.id)
+    if (existing) {
+      if (hit.shape && !existing.shape) existing.shape = hit.shape
+      if (hit.label && !existing.label) existing.label = hit.label
+      return
+    }
+    states.set(hit.id, {
+      id: hit.id,
+      label: hit.label,
+      x: 0,
+      y: 0,
+      kind: 'state',
+      ...(hit.shape ? { shape: hit.shape } : {}),
+    })
+  }
+
+  for (const raw of code.split('\n')) {
+    const line = clean(raw)
+    if (!line) continue
+    const headWord = line.split(/\s+/)[0].toLowerCase()
+    if (FLOW_SKIP.has(headWord)) continue
+
+    const inlineDir = line.match(/^direction\s+(TB|LR|RL|BT)$/i)
+    if (inlineDir) {
+      const value = inlineDir[1].toUpperCase()
+      direction = (value === 'TD' ? 'TB' : value) as FlowDirection
+      continue
+    }
+
+    const hits = findNodes(line)
+    if (hits.length === 0) continue
+    hits.forEach(addNode)
+
+    let lastEdge: VTransition | null = null
+    for (let i = 0; i < hits.length - 1; i++) {
+      const gap = line.slice(hits[i].end, hits[i + 1].start)
+      const match = gap.match(ARROW_GAP)
+      if (!match) continue
+      const arrow = tokenToArrow(match[1])
+      const edge: VTransition = {
+        id: uid(),
+        from: hits[i].id,
+        to: hits[i + 1].id,
+        label: (match[2] ?? '').trim(),
+        dotted: arrow === 'dotted',
+        arrow,
+      }
+      transitions.push(edge)
+      lastEdge = edge
+    }
+
+    // Etiqueta final: `A --> B: texto`
+    if (lastEdge && !lastEdge.label) {
+      const tail = line
+        .slice(hits[hits.length - 1].end)
+        .match(/^\s*:\s*(.+)$/)
+      if (tail) lastEdge.label = tail[1].trim()
+    }
+  }
+
+  if (states.size === 0) return null
+
+  const ids = [...states.keys()]
+  const positions = placeByLayers({ ids, edges: transitions })
+  for (const [id, pos] of positions) {
+    const state = states.get(id)!
+    state.x = pos.x
+    state.y = pos.y
+  }
+
+  const valid = new Set(ids)
+  const unique = transitions.filter(
+    (t, index) =>
+      t.from !== t.to &&
+      valid.has(t.from) &&
+      valid.has(t.to) &&
+      transitions.findIndex(
+        (other) =>
+          other.from === t.from && other.to === t.to && other.label === t.label,
+      ) === index,
+  )
+
+  return {
+    kind: 'flow',
+    direction,
+    states: [...states.values()],
+    transitions: unique,
+    background: null,
+  }
 }

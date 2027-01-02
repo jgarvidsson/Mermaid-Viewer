@@ -5,13 +5,17 @@ import {
   GATE,
   GATE_STEP,
   GRID,
+  SHAPE_SIZE,
   STATE_H,
   STATE_W,
   clamp,
+  docKind,
   nextId,
   removeSelection as removeDocSelection,
+  sizeOf,
   snapTo,
   uid,
+  type NodeShape,
   type Selection,
   type Tool,
   type VisualDoc,
@@ -33,11 +37,6 @@ interface Props {
 type DragState =
   | { kind: 'state'; id: string; px: number; py: number; ox: number; oy: number }
   | { kind: 'bg'; px: number; py: number; ox: number; oy: number }
-
-const sizeOf = (s: VState) =>
-  s.kind === 'state'
-    ? { w: STATE_W, h: STATE_H }
-    : { w: GATE, h: GATE }
 
 /** Rectángulo real del estado (x,y es la esquina superior izquierda). */
 const rectOf = (s: VState) => ({ x: s.x, y: s.y, ...sizeOf(s) })
@@ -101,15 +100,39 @@ export function VisualEditor({
   }
 
   const placeState = (kind: 'state' | 'start' | 'end', at: { x: number; y: number }) => {
-    const w = kind === 'state' ? STATE_W : GATE
-    const h = kind === 'state' ? STATE_H : GATE
-    const step = kind === 'state' ? GRID : GATE_STEP
+    const flow = docKind(doc) === 'flow'
+    // En flowchart las herramientas crean nodos con forma; en estado, puertas
+    const shape: NodeShape | undefined = flow
+      ? kind === 'state'
+        ? 'rect'
+        : kind === 'start'
+          ? 'stadium'
+          : 'circle'
+      : undefined
+    const size = shape
+      ? SHAPE_SIZE[shape]
+      : kind === 'state'
+        ? { w: STATE_W, h: STATE_H }
+        : { w: GATE, h: GATE }
+    const step = flow || kind === 'state' ? GRID : GATE_STEP
+    const w = size.w
+    const h = size.h
+
     const state: VState = {
-      id: kind === 'state' ? nextId(doc.states) : `g${uid()}`,
-      label: kind === 'state' ? 'Nuevo estado' : '',
+      id: flow || kind === 'state' ? nextId(doc.states) : `g${uid()}`,
+      label: flow
+        ? kind === 'state'
+          ? 'Nodo'
+          : kind === 'start'
+            ? 'Inicio'
+            : 'Fin'
+        : kind === 'state'
+          ? 'Nuevo estado'
+          : '',
       x: clamp(snapTo(at.x - w / 2, step), 0, AREA_W - w),
       y: clamp(snapTo(at.y - h / 2, step), 0, AREA_H - h),
-      kind,
+      kind: flow ? 'state' : kind,
+      ...(shape ? { shape } : {}),
     }
     onChange({ ...doc, states: [...doc.states, state] })
     setSelection({ kind: 'state', id: state.id })
@@ -164,7 +187,7 @@ export function VisualEditor({
     }
 
     if (tool === 'note') {
-      if (state.kind !== 'state') return
+      if (state.kind !== 'state' || docKind(doc) === 'flow') return
       onChange({
         ...doc,
         states: doc.states.map((s) =>
@@ -289,14 +312,14 @@ export function VisualEditor({
         i: 'start',
         o: 'end',
       }
-      if (map[key]) {
+      if (map[key] && !(key === 'n' && docKind(doc) === 'flow')) {
         setLinkFrom(null)
         setTool(map[key])
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [removeSelection, setSelection, setTool])
+  }, [doc, removeSelection, setSelection, setTool])
 
   /* -------------------------------- dibujo -------------------------------- */
 
@@ -308,9 +331,13 @@ export function VisualEditor({
     <div className="vcanvas">
       <div className="vcanvas__hint">
         {tool === 'link' && linkFrom
-          ? 'Elige el estado de destino · Esc cancela'
+          ? `Elige el ${docKind(doc) === 'flow' ? 'nodo' : 'estado'} de destino · Esc cancela`
           : tool === 'select'
-            ? 'Arrastra para mover · Supr elimina · V S L N cambian de herramienta'
+            ? `Arrastra para mover · Supr elimina · ${
+                docKind(doc) === 'flow'
+                  ? 'V S I O L cambian de herramienta'
+                  : 'V S L N cambian de herramienta'
+              }`
             : 'Haz clic en el lienzo para colocar'}
       </div>
 
@@ -455,7 +482,7 @@ export function VisualEditor({
             return (
               <div
                 key={state.id}
-                className={`vstate${selected ? ' is-selected' : ''}${linking ? ' is-linking' : ''}`}
+                className={`vstate${state.shape ? ` vstate--${state.shape}` : ''}${selected ? ' is-selected' : ''}${linking ? ' is-linking' : ''}`}
                 style={{ left: state.x, top: state.y, width: w, height: h }}
                 onPointerDown={(e) => handleStatePointerDown(e, state)}
               >

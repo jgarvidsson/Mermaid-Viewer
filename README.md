@@ -181,7 +181,6 @@ visor/
 ├── puerto.ps1            # devuelve el primer puerto libre
 ├── README.md             # este archivo
 ├── docs/
-│   ├── *.mmd             # diagramas de ejemplo
 │   ├── instrucciones.md  # uso detallado
 │   ├── pendientes.md     # backlog
 │   ├── diario.md         # bitácora (local, no se sube)
@@ -233,7 +232,7 @@ la raíz se ignora). Todo lo demás está dentro de `docs/`:
 | Archivo | Qué contiene |
 | --- | --- |
 | [`docs/instrucciones.md`](docs/instrucciones.md) | **Uso detallado**: los dos modos, flujo del editor visual, estructura de carpetas, cómo añadir diagramas y convenciones del código |
-| [`docs/*.mmd`](docs) | **Ejemplos** en crudo (`flowchart`, `sequenceDiagram`...) listos para arrastrarlos al visor o abrirlos con *Subir .mmd / .txt* |
+| [`app/src/samples/*.mmd`](app/src/samples) | **Ejemplos** en crudo (`classDiagram`, `stateDiagram-v2`) listos para arrastrarlos al visor o abrirlos con *Subir .mmd / .txt* |
 | [`docs/pendientes.md`](docs/pendientes.md) | Backlog priorizado |
 
 > Hay dos notas de trabajo (`diario.md` y `agents.md`) que se quedan
@@ -247,5 +246,5 @@ lo esencial: qué es, cómo se arranca y cómo se integra.
 
 - Mermaid se carga **bajo demanda** (`import()`), por eso el arranque no
   penaliza el bundle principal.
-- Los diagramas de ejemplo están en `docs/*.mmd` y se embeben desde
-  `app/src/samples/`.
+- Los diagramas de ejemplo viven en `app/src/samples/` y se embeben en el
+  bundle con `?raw`.

@@ -15,6 +15,43 @@ export const GATE_STEP = 12
 export const AREA_W = 2400
 export const AREA_H = 1440
 
+/** Tipo de diagrama que dibuja el lienzo. */
+export type DiagramKind = 'state' | 'flow'
+
+/** Formas de nodo del flowchart (coinciden con generate/parse). */
+export type NodeShape =
+  | 'rect'
+  | 'rounded'
+  | 'stadium'
+  | 'rhombus'
+  | 'circle'
+  | 'cylinder'
+  | 'parallelogram'
+  | 'hexagon'
+
+/** Trazos de arista del flowchart. */
+export type FlowArrow =
+  | 'arrow'
+  | 'open'
+  | 'dotted'
+  | 'thick'
+  | 'circle'
+  | 'cross'
+
+export type FlowDirection = 'TB' | 'LR' | 'RL' | 'BT'
+
+/** Tamaño de cada forma de nodo. */
+export const SHAPE_SIZE: Record<NodeShape, { w: number; h: number }> = {
+  rect: { w: STATE_W, h: STATE_H },
+  rounded: { w: STATE_W, h: STATE_H },
+  stadium: { w: 152, h: 44 },
+  rhombus: { w: 152, h: 96 },
+  circle: { w: 96, h: 96 },
+  cylinder: { w: 136, h: 64 },
+  parallelogram: { w: 152, h: 48 },
+  hexagon: { w: 152, h: 56 },
+}
+
 export type Tool = 'select' | 'state' | 'start' | 'end' | 'link' | 'note'
 
 export type Selection =
@@ -34,6 +71,8 @@ export interface VState {
   x: number
   y: number
   kind: 'state' | 'start' | 'end'
+  /** Forma en flowchart. Los documentos de estado la ignoran. */
+  shape?: NodeShape
   note?: Note
 }
 
@@ -43,6 +82,8 @@ export interface VTransition {
   to: string
   label: string
   dotted: boolean
+  /** Trazo en flowchart; si falta se deriva de `dotted`. */
+  arrow?: FlowArrow
 }
 
 export interface Background {
@@ -56,10 +97,28 @@ export interface Background {
 }
 
 export interface VisualDoc {
+  /** Ausente = 'state' (documentos guardados antes del refactor). */
+  kind?: DiagramKind
+  /** Dirección del flowchart. */
+  direction?: FlowDirection
   states: VState[]
   transitions: VTransition[]
   background: Background | null
 }
+
+/** Tipo real del documento (los guardados antes del refactor son 'state'). */
+export const docKind = (doc: VisualDoc): DiagramKind => doc.kind ?? 'state'
+
+/** Tamaño real de un nodo según su forma. */
+export function sizeOf(state: VState): { w: number; h: number } {
+  if (state.shape && SHAPE_SIZE[state.shape]) return SHAPE_SIZE[state.shape]
+  return state.kind === 'state'
+    ? { w: STATE_W, h: STATE_H }
+    : { w: GATE, h: GATE }
+}
+
+/** ¿Es una puerta `[*]` (solo existe en diagramas de estado)? */
+export const isGate = (state: VState) => state.kind !== 'state'
 
 export const snapTo = (value: number, step: number = GRID) =>
   Math.round(value / step) * step

@@ -1,5 +1,3 @@
-import flowchartSrc from '../samples/flowchart.mmd?raw'
-import sequenceSrc from '../samples/sequence.mmd?raw'
 import classSrc from '../samples/class.mmd?raw'
 import stateSrc from '../samples/state.mmd?raw'
 import type { Diagram } from '../types'
@@ -48,8 +46,6 @@ const make = (name: string, source: string): Diagram => ({
 })
 
 export const SAMPLES: Diagram[] = [
-  make('Flujo de servicio (TB)', flowchartSrc),
-  make('Secuencia · NavTS + X3', sequenceSrc),
   make('Clases · Dominio', classSrc),
   make('Estados · Ciclo de vida', stateSrc),
 ]

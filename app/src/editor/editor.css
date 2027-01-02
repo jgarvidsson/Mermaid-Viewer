@@ -262,6 +262,88 @@
   top: -34px;
 }
 
+/* ------------------------ formas de flowchart ------------------------- */
+
+.vstate--rounded {
+  border-radius: 24px;
+}
+
+.vstate--stadium {
+  border-radius: 999px;
+}
+
+.vstate--circle {
+  border-radius: 50%;
+  padding: 4px;
+}
+
+.vstate--circle .vstate__id,
+.vstate--rhombus .vstate__id,
+.vstate--hexagon .vstate__id {
+  display: none;
+}
+
+.vstate--cylinder {
+  border-radius: 50% / 20%;
+}
+
+.vstate--rhombus {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.vstate--rhombus::before {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  background: var(--panel);
+  border: 1.5px solid var(--border);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  z-index: -1;
+}
+
+.vstate--rhombus.is-selected::before {
+  border-color: var(--accent);
+}
+
+.vstate--rhombus .vstate__label,
+.vstate--hexagon .vstate__label {
+  font-size: 11.5px;
+  padding: 0 22px;
+}
+
+.vstate--hexagon {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.vstate--hexagon::before {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  background: var(--panel);
+  border: 1.5px solid var(--border);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  z-index: -1;
+}
+
+.vstate--hexagon.is-selected::before {
+  border-color: var(--accent);
+}
+
+.vstate--parallelogram {
+  transform: skewX(-12deg);
+}
+
+.vstate--parallelogram .vstate__label,
+.vstate--parallelogram .vstate__id {
+  transform: skewX(12deg);
+}
+
 /* --------------------------------- puertas ----------------------------- */
 
 .vgate {

@@ -3,8 +3,8 @@
 Guía completa. Para una visión rápida (instalación, integración en una web,
 atajos) está el [`README.md`](../README.md) de la raíz.
 
-Los **ejemplos en crudo** están en esta misma carpeta (`*.mmd`): se pueden
-arrastrar al panel del visor o abrirlos con *Subir .mmd / .txt*.
+Los **ejemplos en crudo** viven en `app/src/samples/*.mmd` y también se
+pueden arrastrar al panel del visor o abrirlos con *Subir .mmd / .txt*.
 
 ## Arrancar
 
@@ -42,7 +42,6 @@ F:\04_PROYECTOS\visor\
 ├── arrancar.bat                 # arranque con auto-puerto
 ├── puerto.ps1                   # busca el primer puerto libre (IPv4 + IPv6)
 ├── docs/
-│   ├── *.mmd                    # diagramas de ejemplo (fuente original)
 │   ├── pendientes.md            # backlog
 │   ├── instrucciones.md         # este archivo
 │   ├── diario.md                # bitácora (solo local, no se sube)
@@ -67,7 +66,7 @@ F:\04_PROYECTOS\visor\
         │   └── editor.css
         ├── lib/mermaid.ts       # init + render + normalización del SVG
         ├── data/samples.ts      # ejemplos embebidos + detectType()
-        └── samples/*.mmd        # copias de los ejemplos (import ?raw)
+        └── samples/*.mmd        # ejemplos embebidos (import ?raw)
 ```
 
 ## Los dos modos
@@ -125,9 +124,8 @@ Notas importantes del modo visual:
   make('Nombre visible', miEjemplo),
   ```
 
-- Los originales de referencia viven en `docs/*.mmd`. Si cambias uno,
-  recuerda actualizar también la copia en `app/src/samples/` (ver
-  `pendientes.md` → "Fuentes únicas").
+- Los ejemplos viven **solo** en `app/src/samples/` y se embeben con
+  `?raw`: no hay copias duplicadas que mantener al día.
 
 ## Convenciones
 

@@ -1,7 +1,10 @@
 import { useRef, type ReactElement } from 'react'
-import type { Tool } from './model'
+import type { DiagramKind, Tool } from '../editor/model'
 
 interface Props {
+  kind: DiagramKind
+  hasContent: boolean
+  onKindChange: (kind: DiagramKind) => void
   tool: Tool
   setTool: (tool: Tool) => void
   hasBackground: boolean
@@ -9,7 +12,16 @@ interface Props {
   onClear: () => void
 }
 
-const TOOLS: { id: Tool; label: string; key: string; icon: ReactElement }[] = [
+const TOOLS: {
+  id: Tool
+  label: string
+  /** Nombre alternativo en modo flowchart. */
+  flowLabel?: string
+  /** En flowchart no existen las notas. */
+  stateOnly?: boolean
+  key: string
+  icon: ReactElement
+}[] = [
   {
     id: 'select',
     label: 'Seleccionar',
@@ -27,6 +39,7 @@ const TOOLS: { id: Tool; label: string; key: string; icon: ReactElement }[] = [
   {
     id: 'state',
     label: 'Estado',
+    flowLabel: 'Nodo',
     key: 'S',
     icon: (
       <rect
@@ -44,12 +57,14 @@ const TOOLS: { id: Tool; label: string; key: string; icon: ReactElement }[] = [
   {
     id: 'start',
     label: 'Inicio',
+    flowLabel: 'Terminal',
     key: 'I',
     icon: <circle cx="12" cy="12" r="6" fill="currentColor" />,
   },
   {
     id: 'end',
     label: 'Fin',
+    flowLabel: 'Círculo',
     key: 'O',
     icon: (
       <>
@@ -68,6 +83,7 @@ const TOOLS: { id: Tool; label: string; key: string; icon: ReactElement }[] = [
   {
     id: 'link',
     label: 'Transición',
+    flowLabel: 'Conexión',
     key: 'L',
     icon: (
       <>
@@ -85,6 +101,7 @@ const TOOLS: { id: Tool; label: string; key: string; icon: ReactElement }[] = [
     id: 'note',
     label: 'Nota',
     key: 'N',
+    stateOnly: true,
     icon: (
       <>
         <path
@@ -100,6 +117,9 @@ const TOOLS: { id: Tool; label: string; key: string; icon: ReactElement }[] = [
 ]
 
 export function Palette({
+  kind,
+  hasContent,
+  onKindChange,
   tool,
   setTool,
   hasBackground,
@@ -107,29 +127,48 @@ export function Palette({
   onClear,
 }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const tools = TOOLS.filter((entry) => !(kind === 'flow' && entry.stateOnly))
 
   return (
     <section className="panel">
       <h2 className="panel__title">Herramientas</h2>
       <div className="tools">
-        {TOOLS.map((t) => (
+        {tools.map((t) => (
           <button
             key={t.id}
             type="button"
             className={`tool${tool === t.id ? ' is-active' : ''}`}
             onClick={() => setTool(t.id)}
-            title={`${t.label} (${t.key})`}
+            title={`${kind === 'flow' ? t.flowLabel ?? t.label : t.label} (${t.key})`}
           >
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
               {t.icon}
             </svg>
-            <span>{t.label}</span>
+            <span>{kind === 'flow' ? t.flowLabel ?? t.label : t.label}</span>
             <kbd>{t.key}</kbd>
           </button>
         ))}
       </div>
 
       <h2 className="panel__title">Lienzo</h2>
+
+      <label className="field">
+        <span>Tipo de lienzo</span>
+        <select
+          value={kind}
+          disabled={hasContent}
+          title={
+            hasContent
+              ? 'Borra el lienzo para cambiar de tipo'
+              : 'Tipo de diagrama que vas a dibujar'
+          }
+          onChange={(e) => onKindChange(e.target.value as DiagramKind)}
+        >
+          <option value="state">stateDiagram-v2</option>
+          <option value="flow">flowchart</option>
+        </select>
+      </label>
+
       <input
         ref={fileRef}
         type="file"

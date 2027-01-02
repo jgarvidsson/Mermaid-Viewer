@@ -10,10 +10,12 @@ import { VisualEditor } from './editor/VisualEditor'
 import { Palette } from './editor/Palette'
 import { Inspector } from './editor/Inspector'
 import { generate } from './editor/generate'
-import { isStateDiagram, parseStateDiagram } from './editor/parse'
+import { parseDiagram, supportedKind } from './editor/parse'
 import {
+  docKind,
   emptyDoc,
   removeSelection,
+  type DiagramKind,
   type Selection,
   type Tool,
   type VisualDoc,
@@ -85,23 +87,25 @@ const isDiagram = (value: unknown): value is Diagram => {
   return !!d && typeof d.id === 'string' && typeof d.source === 'string'
 }
 
-const loadStoredDiagrams = (): Diagram[] | null => {
+const loadStoredDiagrams = (): Diagram[] => {
   try {
     const raw = localStorage.getItem(DIAGRAMS_KEY)
-    if (!raw) return null
+    if (!raw) return []
     const parsed = JSON.parse(raw) as unknown
-    if (Array.isArray(parsed) && parsed.length && parsed.every(isDiagram)) {
-      return parsed
+    if (Array.isArray(parsed) && parsed.every(isDiagram)) {
+      // Solo los que no son de fábrica: así una copia vieja (o retirada)
+      // de un ejemplo nunca resucita; los ejemplos llegan de SAMPLES.
+      return parsed.filter((diagram) => !diagram.builtin)
     }
   } catch {
     /* datos corruptos: volvemos a los de fábrica */
   }
-  return null
+  return []
 }
 
-/** Estado inicial: lista guardada (o ejemplos) + diagrama activo guardado. */
+/** Estado inicial: ejemplos + diagramas propios guardados + activo guardado. */
 const INITIAL = (() => {
-  const diagrams = loadStoredDiagrams() ?? SAMPLES
+  const diagrams = [...SAMPLES, ...loadStoredDiagrams()]
   let activeId = SAMPLES[0].id
   try {
     const saved = localStorage.getItem(ACTIVE_KEY)
@@ -217,33 +221,42 @@ export default function App() {
     if (mode !== 'visual' || doc.states.length > 0) return null
     const source = code.trim()
     if (!source) return null
-    if (isStateDiagram(source)) {
-      return parseStateDiagram(source)
+    if (supportedKind(source)) {
+      return parseDiagram(source)
         ? null
         : {
             title: 'No se pudo importar',
-            text: 'Este stateDiagram usa sintaxis que el lienzo aún no reconoce; edítalo en modo Código.',
+            text: 'Este diagrama usa sintaxis que el lienzo aún no reconoce; edítalo en modo Código.',
           }
     }
     return {
       title: `Este diagrama es un ${detectType(source)}`,
-      text: 'El lienzo visual dibuja stateDiagram-v2. Edítalo en modo Código o pulsa «Nuevo» para dibujar desde cero.',
+      text: 'El lienzo visual dibuja stateDiagram-v2 y flowchart. Edítalo en modo Código o pulsa «Nuevo» para dibujar desde cero.',
     }
   }, [mode, doc.states.length, code])
   const source = (mode === 'visual' ? generated : code).trim()
 
+  // Lienzos: se guardan solo de los diagramas que siguen en la lista
   useEffect(() => {
     try {
-      localStorage.setItem(DOC_KEY, JSON.stringify(docs))
+      const ids = new Set(diagrams.map((d) => d.id))
+      const pruned = Object.fromEntries(
+        Object.entries(docs).filter(([id]) => ids.has(id)),
+      )
+      localStorage.setItem(DOC_KEY, JSON.stringify(pruned))
     } catch {
       /* cuota superada (fotografías grandes): seguimos sin persistir */
     }
-  }, [docs])
+  }, [docs, diagrams])
 
-  // Lista de diagramas y selección: al recargar no se pierde lo subido
+  // Lista de diagramas y selección: al recargar no se pierde lo subido.
+  // Solo se guardan los que no son de fábrica (ver loadStoredDiagrams).
   useEffect(() => {
     try {
-      localStorage.setItem(DIAGRAMS_KEY, JSON.stringify(diagrams))
+      localStorage.setItem(
+        DIAGRAMS_KEY,
+        JSON.stringify(diagrams.filter((d) => !d.builtin)),
+      )
       localStorage.setItem(ACTIVE_KEY, activeId)
     } catch {
       /* sin almacenamiento: seguimos en memoria */
@@ -297,7 +310,7 @@ export default function App() {
     if (!source.trim()) return
     const current = docs[id]
     if (current && current.states.length > 0) return
-    const parsed = parseStateDiagram(source)
+    const parsed = parseDiagram(source)
     if (!parsed) return
     setDocs((prev) => ({ ...prev, [id]: parsed }))
     showToast('Diagrama importado al lienzo')
@@ -305,11 +318,11 @@ export default function App() {
 
   /**
    * ¿Se puede escribir el lienzo sobre el código de este diagrama?
-   * Solo si está vacío o ya es un stateDiagram: nunca se pisa un
-   * flowchart/sequenceDiagram sin pedirlo explícitamente.
+   * Solo si está vacío o si es del mismo tipo que el lienzo: nunca se pisa
+   * un diagrama de otro tipo sin pedirlo explícitamente.
    */
   const canOverwrite = (source: string) =>
-    !source.trim() || isStateDiagram(source)
+    !source.trim() || supportedKind(source) === docKind(doc)
 
   const selectDiagram = (id: string) => {
     const target = diagrams.find((d) => d.id === id)
@@ -564,6 +577,15 @@ export default function App() {
     reader.readAsDataURL(file)
   }
 
+  /** Cambia el tipo de lienzo (solo permitido cuando está vacío). */
+  const changeCanvasKind = (next: DiagramKind) => {
+    setDoc((prev) => ({
+      ...prev,
+      kind: next,
+      direction: next === 'flow' ? prev.direction ?? 'TB' : undefined,
+    }))
+  }
+
   const clearCanvas = () => {
     if (!window.confirm('¿Vaciar el lienzo visual? Se perderá lo dibujado.'))
       return
@@ -791,6 +813,9 @@ export default function App() {
           >
             <div className="vtools">
               <Palette
+                kind={docKind(doc)}
+                hasContent={doc.states.length > 0}
+                onKindChange={changeCanvasKind}
                 tool={tool}
                 setTool={setTool}
                 hasBackground={!!doc.background}
@@ -798,6 +823,7 @@ export default function App() {
                 onClear={clearCanvas}
               />
               <Inspector
+                kind={docKind(doc)}
                 doc={doc}
                 selection={selection}
                 onChange={setDoc}

@@ -29,6 +29,26 @@
       búsqueda, ejemplo copiable, botón *Abrir como diagrama*, enlace a la
       doc oficial y badge de si se edita en el lienzo o en modo código.
       **Los 21 ejemplos se comprobó que renderizan** en el visor.
+- [x] **Fuentes únicas para los ejemplos**: solo `app/src/samples/*.mmd`
+      (los duplicados de `docs/` se retiraron junto con los ejemplos
+      privados).
+- [x] **Versionado de la lista guardada**: en `localStorage` solo se
+      persisten los diagramas que **no** son de fábrica; al cargar se
+      combinan con `SAMPLES`, así una copia vieja o retirada de un ejemplo
+      nunca resucita.
+
+---
+
+## 🔴 Ejemplos privados retirados (2027-01-02)
+
+Se quitaron de la app los ejemplos con contenido real del proyecto:
+`Flujo de servicio (TB)` y `Secuencia · NavTS + X3` (también sus `.mmd` en
+`app/src/samples/` y `docs/`).
+
+> ⚠️ **Siguen en el historial de git** (commits anteriores de `main`).
+> Si el repo es público y hay que ocultarlos del todo, hay que reescribir el
+> historial (`git filter-repo`) y hacer *force push*: decisión del equipo,
+> no se hace sin confirmar.
 
 ---
 
@@ -85,20 +105,8 @@ parche.
 
 ## 🔴 Corto plazo
 
-- [ ] **Versionado de la lista guardada.** `mermaid-viewer:diagrams` guarda
-      la lista completa (incluidos los ejemplos). Si se actualiza
-      `SAMPLES`, un usuario con datos guardados se quedará con su copia
-      vieja. Solución probable: guardar solo los no-ejemplo y hacer *merge*
-      por `id` con `SAMPLES` al cargar, o bump de versión de la clave.
-- [ ] **Fuentes únicas para los ejemplos.** Hoy hay dos copias del mismo
-      ejemplo: `docs/*.mmd` (originales) y `app/src/samples/*.mmd`
-      (embebidos con `?raw`). Opción: importar `../../docs/*.mmd?raw`
-      ampliando `server.fs.allow` en `vite.config.ts`.
 - [ ] **Recordar tema y panel.** `theme` (claro/oscuro) y el ancho del split
       deberían sobrevivir a un reload (`localStorage`).
-- [ ] **Revisar `flowchart TB.mmd`.** Es un ejemplo sustituido (el original
-      estaba vacío). Confirmar si refleja el flujo real NavTS ↔ X3 o hay que
-      reemplazarlo por uno definitivo.
 
 ## 🟡 Medio plazo
 

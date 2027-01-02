@@ -1,34 +1,105 @@
-import { sanitizeId, type Selection, type VisualDoc } from './model'
+import {
+  sanitizeId,
+  type DiagramKind,
+  type FlowArrow,
+  type FlowDirection,
+  type NodeShape,
+  type Selection,
+  type VisualDoc,
+} from './model'
 
 interface Props {
+  kind: DiagramKind
   doc: VisualDoc
   selection: Selection
   onChange: (doc: VisualDoc) => void
   onDelete: () => void
 }
 
-export function Inspector({ doc, selection, onChange, onDelete }: Props) {
+const SHAPES: NodeShape[] = [
+  'rect',
+  'rounded',
+  'stadium',
+  'rhombus',
+  'circle',
+  'cylinder',
+  'parallelogram',
+  'hexagon',
+]
+
+const SHAPE_LABEL: Record<NodeShape, string> = {
+  rect: 'Caja',
+  rounded: 'Redondeada',
+  stadium: 'Terminal',
+  rhombus: 'Decisión',
+  circle: 'Círculo',
+  cylinder: 'Base de datos',
+  parallelogram: 'Paralelogramo',
+  hexagon: 'Hexágono',
+}
+
+const ARROWS: FlowArrow[] = ['arrow', 'open', 'dotted', 'thick', 'circle', 'cross']
+
+const ARROW_LABEL: Record<FlowArrow, string> = {
+  arrow: 'Con flecha (--> )',
+  open: 'Línea simple (---)',
+  dotted: 'Punteada (-.->)',
+  thick: 'Gruesa (==>)',
+  circle: 'Con círculo (--o)',
+  cross: 'Con cruz (--x)',
+}
+
+export function Inspector({
+  kind,
+  doc,
+  selection,
+  onChange,
+  onDelete,
+}: Props) {
   if (!selection) {
     return (
       <section className="panel">
         <h2 className="panel__title">Propiedades</h2>
+
+        {kind === 'flow' && (
+          <label className="field">
+            <span>Dirección del diagrama</span>
+            <select
+              value={doc.direction ?? 'TB'}
+              onChange={(e) =>
+                onChange({
+                  ...doc,
+                  direction: e.target.value as FlowDirection,
+                })
+              }
+            >
+              <option value="TB">De arriba abajo (TB)</option>
+              <option value="LR">De izquierda a derecha (LR)</option>
+              <option value="RL">De derecha a izquierda (RL)</option>
+              <option value="BT">De abajo arriba (BT)</option>
+            </select>
+          </label>
+        )}
+
         <p className="panel__help">
-          Selecciona un estado, una transición o la imagen de fondo para
-          editarlo.
+          Selecciona un elemento para editarlo.
         </p>
         <ul className="panel__legend">
           <li>
             <kbd>V</kbd> seleccionar
           </li>
           <li>
-            <kbd>S</kbd> nuevo estado
+            <kbd>S</kbd> {kind === 'flow' ? 'nuevo nodo' : 'nuevo estado'}
           </li>
           <li>
-            <kbd>L</kbd> transición (origen → destino)
+            <kbd>L</kbd> {kind === 'flow' ? 'conexión' : 'transición'} (origen
+            → destino)
           </li>
-          <li>
-            <kbd>N</kbd> nota sobre un estado
-          </li>
+          {kind === 'state' && (
+            <li>
+              <kbd>N</kbd> nota sobre un estado
+            </li>
+          )}
           <li>
             <kbd>Supr</kbd> eliminar selección
           </li>
@@ -64,39 +135,67 @@ export function Inspector({ doc, selection, onChange, onDelete }: Props) {
           />
         </label>
 
-        <div className="field">
-          <span>Trazo</span>
-          <div className="seg">
-            <button
-              type="button"
-              className={!transition.dotted ? 'is-active' : ''}
-              onClick={() =>
+        {kind === 'flow' ? (
+          <label className="field">
+            <span>Trazo</span>
+            <select
+              value={
+                transition.arrow ?? (transition.dotted ? 'dotted' : 'arrow')
+              }
+              onChange={(e) => {
+                const arrow = e.target.value as FlowArrow
                 onChange({
                   ...doc,
                   transitions: doc.transitions.map((t) =>
-                    t.id === transition.id ? { ...t, dotted: false } : t,
+                    t.id === transition.id
+                      ? { ...t, arrow, dotted: arrow === 'dotted' }
+                      : t,
                   ),
                 })
-              }
+              }}
             >
-              Sólida
-            </button>
-            <button
-              type="button"
-              className={transition.dotted ? 'is-active' : ''}
-              onClick={() =>
-                onChange({
-                  ...doc,
-                  transitions: doc.transitions.map((t) =>
-                    t.id === transition.id ? { ...t, dotted: true } : t,
-                  ),
-                })
-              }
-            >
-              Punteada
-            </button>
+              {ARROWS.map((arrow) => (
+                <option key={arrow} value={arrow}>
+                  {ARROW_LABEL[arrow]}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <div className="field">
+            <span>Trazo</span>
+            <div className="seg">
+              <button
+                type="button"
+                className={!transition.dotted ? 'is-active' : ''}
+                onClick={() =>
+                  onChange({
+                    ...doc,
+                    transitions: doc.transitions.map((t) =>
+                      t.id === transition.id ? { ...t, dotted: false } : t,
+                    ),
+                  })
+                }
+              >
+                Sólida
+              </button>
+              <button
+                type="button"
+                className={transition.dotted ? 'is-active' : ''}
+                onClick={() =>
+                  onChange({
+                    ...doc,
+                    transitions: doc.transitions.map((t) =>
+                      t.id === transition.id ? { ...t, dotted: true } : t,
+                    ),
+                  })
+                }
+              >
+                Punteada
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         <p className="field__meta">
           {from?.label || from?.id} → {to?.label || to?.id}
@@ -261,58 +360,87 @@ export function Inspector({ doc, selection, onChange, onDelete }: Props) {
             />
           </label>
 
-          <label className="field">
-            <span>Nota</span>
-            <textarea
-              rows={2}
-              value={state.note?.text ?? ''}
-              placeholder="Texto de la nota"
-              onChange={(e) =>
-                onChange({
-                  ...doc,
-                  states: doc.states.map((s) =>
-                    s.id === state.id
-                      ? {
-                          ...s,
-                          note: {
-                            text: e.target.value,
-                            side: s.note?.side ?? 'right',
-                          },
-                        }
-                      : s,
-                  ),
-                })
-              }
-            />
-          </label>
+          {kind === 'flow' && (
+            <label className="field">
+              <span>Forma</span>
+              <select
+                value={state.shape ?? 'rect'}
+                onChange={(e) =>
+                  onChange({
+                    ...doc,
+                    states: doc.states.map((s) =>
+                      s.id === state.id
+                        ? { ...s, shape: e.target.value as NodeShape }
+                        : s,
+                    ),
+                  })
+                }
+              >
+                {SHAPES.map((shape) => (
+                  <option key={shape} value={shape}>
+                    {SHAPE_LABEL[shape]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
-          <label className="field">
-            <span>Posición de la nota</span>
-            <select
-              value={state.note?.side ?? 'right'}
-              disabled={!state.note?.text.trim()}
-              onChange={(e) =>
-                onChange({
-                  ...doc,
-                  states: doc.states.map((s) =>
-                    s.id === state.id && s.note
-                      ? {
-                          ...s,
-                          note: {
-                            ...s.note,
-                            side: e.target.value as 'left' | 'right' | 'over',
-                          },
-                        }
-                      : s,
-                  ),
-                })
-              }
-            >
-              <option value="left">Izquierda</option>
-              <option value="right">Derecha</option>
-              <option value="over">Encima</option>
-            </select>
-          </label>
+          {kind === 'state' && (
+            <>
+              <label className="field">
+                <span>Nota</span>
+                <textarea
+                  rows={2}
+                  value={state.note?.text ?? ''}
+                  placeholder="Texto de la nota"
+                  onChange={(e) =>
+                    onChange({
+                      ...doc,
+                      states: doc.states.map((s) =>
+                        s.id === state.id
+                          ? {
+                              ...s,
+                              note: {
+                                text: e.target.value,
+                                side: s.note?.side ?? 'right',
+                              },
+                            }
+                          : s,
+                      ),
+                    })
+                  }
+                />
+              </label>
+
+              <label className="field">
+                <span>Posición de la nota</span>
+                <select
+                  value={state.note?.side ?? 'right'}
+                  disabled={!state.note?.text.trim()}
+                  onChange={(e) =>
+                    onChange({
+                      ...doc,
+                      states: doc.states.map((s) =>
+                        s.id === state.id && s.note
+                          ? {
+                              ...s,
+                              note: {
+                                ...s.note,
+                                side: e.target.value as 'left' | 'right' | 'over',
+                              },
+                            }
+                          : s,
+                      ),
+                    })
+                  }
+                >
+                  <option value="left">Izquierda</option>
+                  <option value="right">Derecha</option>
+                  <option value="over">Encima</option>
+                </select>
+              </label>
+            </>
+          )}
         </>
       )}
 
