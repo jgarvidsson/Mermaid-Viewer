@@ -47,14 +47,14 @@ export const REFERENCE: HelpEntry[] = [
     visual: 'codigo',
     example: `sequenceDiagram
     autonumber
-    participant N as NavTS
-    participant D as DB Central
-    N->>D: Sync inicial
-    D-->>N: Confirmación
+    participant A as App
+    participant B as Servidor
+    A->>B: Sync inicial
+    B-->>A: Confirmación
     loop Cada 30 min
-        N->>D: Reporte de avances
+        A->>B: Reporte de avances
     end
-    Note over D,N: Sin cambios = sin tráfico`,
+    Note over B,A: Sin cambios = sin tráfico`,
   },
   {
     id: 'state',

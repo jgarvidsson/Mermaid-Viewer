@@ -41,14 +41,14 @@
 
 ## 🔴 Ejemplos privados retirados (2027-01-02)
 
-Se quitaron de la app los ejemplos con contenido real del proyecto:
-`Flujo de servicio (TB)` y `Secuencia · NavTS + X3` (también sus `.mmd` en
-`app/src/samples/` y `docs/`).
+Se quitaron de la app dos ejemplos que contenían **nombres y flujos reales
+del proyecto**, junto con sus `.mmd` en `app/src/samples/` y `docs/`. En el
+repo solo quedan ejemplos genéricos (`class.mmd`, `state.mmd`) y en
+`agents.md` consta la regla de no meter contenido privado en `SAMPLES`.
 
-> ⚠️ **Siguen en el historial de git** (commits anteriores de `main`).
-> Si el repo es público y hay que ocultarlos del todo, hay que reescribir el
-> historial (`git filter-repo`) y hacer *force push*: decisión del equipo,
-> no se hace sin confirmar.
+> Nota: el contenido sigue accesible en commits antiguos del historial.
+> El equipo lo ha valorado como aceptable; si algún día importa, se
+> reescribe el historial (`git filter-repo`) con *force push*.
 
 ---
 
