@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { Editor } from './components/Editor'
 import { Canvas } from './components/Canvas'
+import { HelpPanel } from './components/HelpPanel'
+import type { HelpEntry } from './help/reference'
 import { SAMPLES, detectType } from './data/samples'
 import { renderMermaid } from './lib/mermaid'
 import { VisualEditor } from './editor/VisualEditor'
@@ -169,6 +171,27 @@ export default function App() {
   const [showPreview, setShowPreview] = useState(
     () => typeof window !== 'undefined' && window.innerWidth >= 1440,
   )
+  const [helpOpen, setHelpOpen] = useState(false)
+
+  // Referencia: F1 o ? (si no se está escribiendo)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      if (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable
+      ) {
+        return
+      }
+      if (e.key === 'F1' || (e.key === '?' && !e.ctrlKey && !e.metaKey)) {
+        e.preventDefault()
+        setHelpOpen((open) => !open)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const doc = useMemo(() => docs[activeId] ?? EMPTY_DOC, [docs, activeId])
 
@@ -425,6 +448,25 @@ export default function App() {
     showToast('Diagrama nuevo: escribe Mermaid o pulsa «Visual» para dibujarlo')
   }
 
+  /** Abre un ejemplo de la referencia como diagrama nuevo. */
+  const openExample = (entry: HelpEntry) => {
+    const diagram: Diagram = {
+      id: uid(),
+      name: entry.title,
+      source: entry.example,
+      type: detectType(entry.example),
+    }
+    setDiagrams((prev) => [...prev, diagram])
+    setDocs((prev) => ({ ...prev, [diagram.id]: EMPTY_DOC }))
+    setActiveId(diagram.id)
+    setCode(entry.example)
+    setMode('code')
+    setSelection(null)
+    setTool('select')
+    setHelpOpen(false)
+    showToast(`Ejemplo de ${entry.title} abierto`)
+  }
+
   const renameDiagram = (id: string, name: string) => {
     const clean = name.trim()
     if (!clean) return
@@ -601,6 +643,15 @@ export default function App() {
             {active && <span className="chip">{active.type}</span>}
           </div>
           <div className="topbar__actions">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setHelpOpen(true)}
+              title="Referencia de Mermaid (F1 o ?)"
+            >
+              ? Referencia
+            </button>
+
             <div className="palette">
               <button
                 type="button"
@@ -796,6 +847,13 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {helpOpen && (
+        <HelpPanel
+          onClose={() => setHelpOpen(false)}
+          onOpenExample={openExample}
+        />
+      )}
 
       {toast && <div className="toast">{toast}</div>}
     </div>

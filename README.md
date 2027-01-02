@@ -60,6 +60,9 @@ se ejecuta en el navegador y se guarda en `localStorage`.
 - **Guardar `.mmd`**: descarga el diagrama activo (`Ctrl + S`).
 - **Color de acento**: 10 colores predefinidos + selector personalizado para
   la interfaz; se guarda en el navegador.
+- **Referencia de Mermaid** (`F1` o `?`): 21 tipos y conceptos con sintaxis,
+  ejemplo copiable, botón para abrirlo como diagrama y enlace a la doc
+  oficial. Funciona sin conexión.
 - **Eliminar** diagramas subidos o creados.
 
 ## Ejemplo
@@ -217,6 +220,7 @@ navegador.
 | `Esc` | Cancelar / volver a seleccionar |
 | `Supr` | Eliminar la selección |
 | `Ctrl + S` | Guardar el diagrama como `.mmd` |
+| `F1` o `?` | Abrir la **referencia de Mermaid** |
 
 ---
 

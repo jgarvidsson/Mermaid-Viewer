@@ -25,8 +25,36 @@
 - [x] **Renombrar** diagramas (lápez o doble clic) y **guardar `.mmd`**
       (botón + `Ctrl+S`).
 - [x] README raíz `v1.0.0` con uso local e integración en una web.
+- [x] **Referencia offline** (`?` o `F1`): 21 entradas en 9 grupos con
+      búsqueda, ejemplo copiable, botón *Abrir como diagrama*, enlace a la
+      doc oficial y badge de si se edita en el lienzo o en modo código.
+      **Los 21 ejemplos se comprobó que renderizan** en el visor.
 
 ---
+
+## 🔴 Lienzo visual · todos los tipos (siguiente gran hito)
+
+El modelo actual (`VState` / `VTransition`) está pensado para
+`stateDiagram-v2`. Soportar el resto exige **generalizar el modelo**:
+nodos con tipo + contenido y aristas con tipo, con `generate()` y `parse()`
+por cada tipo. Sin ese refactor, cada tipo nuevo sería parche encima de
+parche.
+
+- [ ] **Refactor del modelo** a genérico (nodo/arista con `kind`), dejando
+      `stateDiagram-v2` exactamente igual que hoy (sin regresiones).
+- [ ] **`flowchart`**: nodos con forma (rombo, cilindro, caja…), aristas con
+      etiqueta y trazo. Encaja casi directo con el modelo.
+- [ ] **`classDiagram`**: cajas con atributos/métodos + relaciones
+      (asociación, herencia `--|>`, composición `*--`, multiplicidades).
+      Es el ejemplo que se está viendo: hoy sus miembros no aparecen en el
+      lienzo ni en el panel generado.
+- [ ] **`erDiagram`**: entidades, subatributos y cardinalidades (`||--o{`).
+- [ ] **`sequenceDiagram`**: participantes y mensajes; modelo distinto
+      (carriles verticales + activaciones), valorarlo aparte.
+- [ ] **Resto** (gantt, pie, mindmap, timeline, gitGraph…): decidir por
+      demanda; muchos son mejor en modo código que en un lienzo.
+- [ ] Actualizar el **badge `lienzo/código`** del panel de referencia
+      conforme se soporte cada tipo (hoy solo `stateDiagram-v2` es `lienzo`).
 
 ## 🔴 Editor visual · siguiente paso
 
