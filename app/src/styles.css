@@ -145,6 +145,12 @@ button {
   object-fit: contain;
 }
 
+/* Modo día: el logo se invierte por CSS (sin tocar el archivo).
+   invert(1) + hue-rotate(180) cambia la luminancia conservando el tono. */
+:root[data-theme='light'] .brand__mark img {
+  filter: invert(1) hue-rotate(180deg);
+}
+
 .brand strong {
   display: block;
   font-size: 13.5px;
